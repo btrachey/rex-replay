@@ -199,8 +199,12 @@ replay.setup({
   title_width = nil,         -- cells for raw-title elision; default ~43,
                              -- the palette row width measured in Rex for
                              -- Mac. Raise it to test client rendering.
-  prompt_pattern = nil,      -- Lua pattern matching prompt lines in the
-                             -- capture (e.g. '❯ ' for fish). Set it to
+  prompt_pattern = nil,      -- Lua pattern matched per line; anchor it to
+                             -- col 0 (e.g. '^╰╼ ' for a powerline starship
+                             -- prompt — the capture trims trailing spaces,
+                             -- so a '❯ ' style pattern never matches, and
+                             -- an unanchored one false-positives on output
+                             -- that merely contains the glyph). Set it to
                              -- parse only the last output zone: the capture
                              -- is split at prompt lines and only the text
                              -- from the second-to-last prompt line on is
@@ -217,10 +221,12 @@ cache — `ctrl+b>q` shows the same labels without a second model call.
 
 * **No shell integration required.** Rex parses OSC 133 marks server-side
   for its own prompt jumps but exposes none to Lua, so the plugin derives
-  the boundary itself: pass prompt_pattern to parse only the last output
-  zone, split at prompt lines in the capture — the WezTerm plugin's
-  previous-command zone, without a server API. Without it the whole capture
-  is scanned, newest first (the filter box tames long lists).
+  the boundary itself: pass an anchored prompt_pattern (e.g. '^╰╼ ') to
+  parse only the last output zone, split at prompt lines in the capture —
+  the WezTerm plugin's previous-command zone, without a server API. Anchor
+  it to col 0: unanchored patterns false-positive on output containing the
+  prompt glyph. Without it the whole capture is scanned, newest first (the
+  filter box tames long lists).
 * Backtick matching is per-line and non-greedy, so ``run `a` and `b` ``
   yields two items instead of one blob spanning both.
 * URLs are deduplicated and stripped of trailing punctuation.

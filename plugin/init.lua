@@ -22,10 +22,12 @@
 -- Deliberate differences from the wezterm plugin:
 -- * No shell integration API. Rex parses OSC 133 marks server-side for its
 --   own prompt jumps but exposes none to Lua, so pass prompt_pattern (a Lua
---   pattern matching prompt lines, e.g. '❯ ' for fish) to restrict
---   extraction to the last output zone: the capture is split at prompt
---   lines and only the text from the second-to-last one on is searched.
---   Without it the whole capture is searched, newest-first.
+--   pattern matched per line; anchor it to col 0 — e.g. '^╰╼ ' for a
+--   powerline starship prompt — so output that merely contains the prompt
+--   glyph can't false-positive as a prompt line) to restrict extraction to
+--   the last output zone: the capture is split at prompt lines and only the
+--   text from the second-to-last one on is searched. Without it the whole
+--   capture is searched, newest-first.
 -- * Backtick matching is per-line and non-greedy: "run `a` and `b`" yields
 --   two items, not one blob spanning both (the plugin's greedy pattern bug).
 -- * Trailing punctuation is stripped from URLs, and duplicate matches are
