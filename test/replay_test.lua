@@ -342,6 +342,19 @@ local bt1 = replay._extract_all('run `git push -u origin HEAD`')
 assert(bt1[1].title == 'git push -u origin HEAD' and bt1[1].id == bt1[1].title, 'backtick title/id wrong')
 print('ok   titles displayized, ids keep full command')
 
+-- prompt-scoped extraction: Rex parses OSC 133 marks internally but exposes
+-- none to Lua, so the boundary comes from prompt lines in the capture text
+replay._set_prompt_pattern('❯ ')
+check(
+  'prompt scope drops earlier output zones',
+  ids(replay._extract_all('https://old.test/x\n❯ git push\nremote: https://a.test/pr/new/feat-x\n❯ ')),
+  { 'open https://a.test/pr/new/feat-x' }
+)
+assert(replay._current_scope() == 'last_prompt', 'scoped run must tag cache scope')
+replay._set_prompt_pattern(nil)
+assert(replay._current_scope() == nil, 'unscoped run must not tag cache scope')
+print('ok   prompt-scope extraction + scope tag')
+
 -- middle elision: two long URLs under one repo must show distinct tails,
 -- keep full ids, and stay within the palette's ~43-cell row
 local twin = replay._extract_all(
@@ -912,6 +925,33 @@ if cf then
   cf:close()
 end
 assert(craw:find('solo.test/one', 1, true) and not craw:find('ctxline', 1, true), 'ctxline leaked into cache')
+
+-- scope-separated cache files: a prompt-scoped list and a full-scope list
+-- must never serve each other's list to the prompt
+local ut = require('rex_replay.util')
+local unscoped_path = replay._cache_path()
+local scoped_path = (unscoped_path:gsub('%.json$', '')) .. '.last_prompt.json'
+local item = { id = 'x', title = 'x', detail = 'y', icon = 'i' }
+ut.cache_results({ item }, 'last_prompt')
+local f = io.open(scoped_path, 'r')
+local raw = f and f:read('*a') or ''
+if f then
+  f:close()
+end
+assert(raw:find('"x"', 1, true), 'scoped cache not written')
+local g = io.open(unscoped_path, 'r')
+local uraw = g and g:read('*a') or ''
+if g then
+  g:close()
+end
+assert(not uraw:find('"x"', 1, true), 'unscoped read leaked the scope cache')
+local sgot = ut.load_cache('last_prompt')
+assert(#sgot == 1 and sgot[1].id == 'x', 'scope read lost an item')
+local uscot = ut.load_cache()
+for _, it in ipairs(uscot) do
+  assert(it.id ~= 'x', 'unscoped read leaked the scope cache')
+end
+print('ok   scope-separated cache files')
 fake_output = 'https://git.test/pr/new/feat-login `make deploy` https://docs.test/guide'
 print('ok   summarize disabled + single item never call fm')
 

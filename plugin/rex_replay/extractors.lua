@@ -13,6 +13,47 @@ local function set_title_width(n)
   title_width = n
 end
 
+-- Rex parses OSC 133 shell-integration marks server-side for its own
+-- prompt jumps but exposes none to Lua, so the last-prompt boundary comes
+-- from the capture text itself: lines whose text matches prompt_pattern are
+-- prompt lines, and the text from the second-to-last one on is the last
+-- output zone — what wezterm-replay reads from a semantic zone.
+local prompt_pattern = nil
+
+local function set_prompt_pattern(p)
+  prompt_pattern = p
+end
+
+-- Cache/recall scope tag; nil keeps the unscoped path and file.
+local function current_scope()
+  if prompt_pattern == nil then
+    return nil
+  end
+  return 'last_prompt'
+end
+
+local function last_output_zone(text)
+  if prompt_pattern == nil then
+    return text
+  end
+  local prev, cur, pos, n = nil, nil, 1, #text
+  while pos <= n do
+    local nl = text:find('\n', pos, true)
+    local stop = (nl or n + 1) - 1
+    if text:sub(pos, stop):find(prompt_pattern) then
+      prev, cur = cur, pos
+    end
+    if nl == nil then
+      break
+    end
+    pos = nl + 1
+  end
+  if prev == nil then
+    return '' -- fewer than two prompt lines: nothing completed yet
+  end
+  return text:sub(prev)
+end
+
 -- An extractor: { label = string, icon = string?, prefix = string?,
 --                 postfix = string?, pattern = string } or
 --                { ..., patterns = string[], clean = fun(string): string } or
@@ -156,6 +197,7 @@ end
 
 -- Returns pick-ready items: freshest first, deduped on the final label.
 local function extract_all(text)
+  text = last_output_zone(text)
   local items, seen, seq = {}, {}, 0
   for _, ex in ipairs(active_extractors) do
     local found = {}
@@ -245,6 +287,8 @@ return {
   validate = validate,
   set_extractors = set_extractors,
   set_title_width = set_title_width,
+  set_prompt_pattern = set_prompt_pattern,
+  current_scope = current_scope,
   extract_all = extract_all,
   MAX_ITEMS = MAX_ITEMS,
 }

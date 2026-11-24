@@ -20,11 +20,12 @@
 --   ~/.replay.wez/cache.json                -> $XDG_CACHE_HOME/rex-replay/cache.json
 --
 -- Deliberate differences from the wezterm plugin:
--- * No shell integration. Rex exposes no semantic zones and shell-specific
---   OSC markers are off-limits, so there is no "previous command's output"
---   zone; instead the whole capture is searched and matches are ordered by
---   position from the bottom, so the freshest ones come first. Matches from
---   long-ago scrollback sink to the end of the list; the pick field filters.
+-- * No shell integration API. Rex parses OSC 133 marks server-side for its
+--   own prompt jumps but exposes none to Lua, so pass prompt_pattern (a Lua
+--   pattern matching prompt lines, e.g. '❯ ' for fish) to restrict
+--   extraction to the last output zone: the capture is split at prompt
+--   lines and only the text from the second-to-last one on is searched.
+--   Without it the whole capture is searched, newest-first.
 -- * Backtick matching is per-line and non-greedy: "run `a` and `b`" yields
 --   two items, not one blob spanning both (the plugin's greedy pattern bug).
 -- * Trailing punctuation is stripped from URLs, and duplicate matches are
@@ -60,6 +61,7 @@ local function setup(opts)
   -- custom first, then the plugin's defaults, like the wezterm config merge
   extractors.set_extractors(opts.extractors)
   extractors.set_title_width(opts.title_width)
+  extractors.set_prompt_pattern(opts.prompt_pattern)
   summarizer.configure(opts.summarize)
   actions.register_actions()
 
@@ -83,6 +85,8 @@ return {
   -- internals, exposed for testing from a `rex do` script
   _capture_text = require('rex_replay.capture').capture_text,
   _extract_all = extractors.extract_all,
+  _set_prompt_pattern = extractors.set_prompt_pattern,
+  _current_scope = extractors.current_scope,
   _cache_path = util.cache_path,
   _tail_bytes = util.tail_bytes,
 }

@@ -18,12 +18,12 @@ end
 -- The wezterm plugin's handle_selection: one match goes straight to the
 -- prompt, many go through the picker. Items are cached either way, so
 -- replay_recall can offer the same list again.
-local function handle_selection(block_id, items)
+local function handle_selection(block_id, items, scope)
   if #items == 0 then
     util.log_info('no commands found')
     return
   end
-  util.cache_results(items)
+  util.cache_results(items, scope)
   if #items == 1 then
     send_to_pane(block_id, items[1].id)
     return
@@ -50,11 +50,13 @@ local function replay_command(ctx)
   end
   -- fm summaries are generated here, once, and ride into the cache so
   -- replay_recall re-serves the same list without a second model call
-  handle_selection(ctx.block_id, summarizer.summarize(extractors.extract_all(text)))
+  local items = summarizer.summarize(extractors.extract_all(text))
+  handle_selection(ctx.block_id, items, extractors.current_scope())
 end
 
 local function replay_recall(ctx)
-  handle_selection(ctx.block_id, util.load_cache())
+  local scope = extractors.current_scope()
+  handle_selection(ctx.block_id, util.load_cache(scope), scope)
 end
 
 local function register_actions()

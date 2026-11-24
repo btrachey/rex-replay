@@ -96,8 +96,13 @@ local function cache_path()
   return dir .. '/rex-replay/cache.json'
 end
 
-local function cache_results(items)
+local function cache_results(items, scope)
   local path = cache_path()
+  if scope ~= nil then
+    -- separate file per extraction scope: a prompt-scoped list must never
+    -- re-serve the full-scrollback list (or vice versa) at the prompt
+    path = (path:gsub('%.json$', '')) .. '.' .. scope .. '.json'
+  end
   local encoded = rex.json.encode(items)
   if encoded == nil then
     return
@@ -115,8 +120,12 @@ local function cache_results(items)
   f:close()
 end
 
-local function load_cache()
-  local f = io.open(cache_path(), 'r')
+local function load_cache(scope)
+  local path = cache_path()
+  if scope ~= nil then
+    path = (path:gsub('%.json$', '')) .. '.' .. scope .. '.json'
+  end
+  local f = io.open(path, 'r')
   if f == nil then
     return {} -- never extracted; distinct from corrupt below
   end
@@ -124,7 +133,7 @@ local function load_cache()
   f:close()
   local items = rex.json.decode(raw or '')
   if type(items) ~= 'table' then
-    log_warn('cache is corrupt: ' .. cache_path())
+    log_warn('cache is corrupt: ' .. path)
     return {}
   end
   return items
