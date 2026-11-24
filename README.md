@@ -199,6 +199,14 @@ replay.setup({
   title_width = nil,         -- cells for raw-title elision; default ~43,
                              -- the palette row width measured in Rex for
                              -- Mac. Raise it to test client rendering.
+  prompt_pattern = nil,      -- Lua pattern matching prompt lines in the
+                             -- capture (e.g. '❯ ' for fish). Set it to
+                             -- parse only the last output zone: the capture
+                             -- is split at prompt lines and only the text
+                             -- from the second-to-last prompt line on is
+                             -- parsed; recall then serves a per-scope cache
+                             -- file so scoped and full lists never
+                             -- cross-serve.
 })
 ```
 
@@ -207,11 +215,12 @@ cache — `ctrl+b>q` shows the same labels without a second model call.
 
 ## How it differs from the WezTerm plugin
 
-* **No shell integration required.** There are no semantic zones in Rex, so
-  the plugin scans the newest ~128 KiB of screen + scrollback and orders
-  matches by position from the bottom: the freshest come first, ancient
-  scrollback sinks to the end (the filter box tames long lists). The WezTerm
-  plugin only ever saw the previous command's output zone.
+* **No shell integration required.** Rex parses OSC 133 marks server-side
+  for its own prompt jumps but exposes none to Lua, so the plugin derives
+  the boundary itself: pass prompt_pattern to parse only the last output
+  zone, split at prompt lines in the capture — the WezTerm plugin's
+  previous-command zone, without a server API. Without it the whole capture
+  is scanned, newest first (the filter box tames long lists).
 * Backtick matching is per-line and non-greedy, so ``run `a` and `b` ``
   yields two items instead of one blob spanning both.
 * URLs are deduplicated and stripped of trailing punctuation.
