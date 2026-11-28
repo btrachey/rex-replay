@@ -33,18 +33,21 @@ newest-first.
 ## Install
 
 Rex has no official plugin manager yet, so install is a git clone plus one
-line in `~/.config/rex/init.lua` (the same file as your keybindings; it can
-live beside them on any machine the Rex server runs on):
+line in `~/.config/rex/init.lua` (the same file as your keybindings). The
+plugin lives under the XDG data dir at
+`$XDG_DATA_HOME/rex/plugins/rex-replay` (default
+`~/.local/share/rex/plugins/rex-replay`):
 
 ```sh
-mkdir -p ~/.config/rex/plugins
-git clone https://github.com/btrachey/rex-replay ~/.config/rex/plugins/rex-replay
+mkdir -p ~/.local/share/rex/plugins
+git clone https://github.com/btrachey/rex-replay ~/.local/share/rex/plugins/rex-replay
 ```
 
 Then add to `init.lua`:
 
 ```lua
-dofile(os.getenv('HOME') .. '/.config/rex/plugins/rex-replay/plugin/init.lua')
+dofile((os.getenv('XDG_DATA_HOME') or (os.getenv('HOME') .. '/.local/share'))
+  .. '/rex/plugins/rex-replay/plugin/init.lua')
   .setup()
 ```
 
@@ -63,7 +66,8 @@ a `git pull` — the loader drops cached copies of its own modules first.
 Change the trigger keys (they are bound under `prefix_key`):
 
 ```lua
-local replay = dofile(os.getenv('HOME') .. '/.config/rex/plugins/rex-replay/plugin/init.lua')
+local replay = dofile((os.getenv('XDG_DATA_HOME') or (os.getenv('HOME') .. '/.local/share'))
+  .. '/rex/plugins/rex-replay/plugin/init.lua')
 replay.setup({
   prefix_key = 'ctrl+b',  -- the prefix; default 'ctrl+b'
   replay_key = 'l',       -- capture + extract + pick; default 'l'
@@ -127,7 +131,8 @@ works inside an action's `run`, so a key-bound wrapper function would make
 the picker silently fail.
 
 ```lua
-local replay = dofile(os.getenv('HOME') .. '/.config/rex/plugins/rex-replay/plugin/init.lua')
+local replay = dofile((os.getenv('XDG_DATA_HOME') or (os.getenv('HOME') .. '/.local/share'))
+  .. '/rex/plugins/rex-replay/plugin/init.lua')
 replay.setup({ skip_keybinds = true })
 rex.bind('ctrl+alt+r', 'replay_command')
 rex.bind('ctrl+alt+k', 'replay_recall')
